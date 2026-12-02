@@ -44,35 +44,31 @@ pub fn main(init: std.process.Init) !void {
         debug.print("error reading input file: {}\n", .{err});
         return err;
     };
-    debug.print("read {} lines from input file: {s}\n\n", .{ lines_data.lines.len, input_path });
+    const line_count = lines_data.lines.len;
+    debug.print("read {} {s} from input file: {s}\n", .{ line_count, if (line_count == 1) "line" else "lines", input_path });
 
     for ([_]u8{ 1, 2 }) |p| {
         if (part != null and part.? != p) continue;
         const run = try runPart(init.io, arena, day, p, lines_data.lines);
+        debug.print("{s}", .{"--------------------------------\n"});
         debug.print("day {} part {}: {}\n", .{ day, p, run.result });
-        debug.print("took {}ms\n", .{run.ms});
+        debug.print("took {f}\n", .{run.elapsed});
     }
 }
 
-fn runPart(io: std.Io, arena: std.mem.Allocator, day: u8, part: u8, lines: [][]const u8) !struct { result: i64, ms: i64 } {
+fn runPart(io: std.Io, arena: std.mem.Allocator, day: u8, part: u8, lines: [][]const u8) !struct { result: i64, elapsed: std.Io.Duration } {
     const start = std.Io.Timestamp.now(io, .awake);
-    const result = try switch (day) {
-        1 => if (part == 1) days.day01.part1(arena, lines) else days.day01.part2(arena, lines),
-        2 => if (part == 1) days.day02.part1(arena, lines) else days.day02.part2(arena, lines),
-        3 => if (part == 1) days.day03.part1(arena, lines) else days.day03.part2(arena, lines),
-        4 => if (part == 1) days.day04.part1(arena, lines) else days.day04.part2(arena, lines),
-        5 => if (part == 1) days.day05.part1(arena, lines) else days.day05.part2(arena, lines),
-        6 => if (part == 1) days.day06.part1(arena, lines) else days.day06.part2(arena, lines),
-        7 => if (part == 1) days.day07.part1(arena, lines) else days.day07.part2(arena, lines),
-        8 => if (part == 1) days.day08.part1(arena, lines) else days.day08.part2(arena, lines),
-        9 => if (part == 1) days.day09.part1(arena, lines) else days.day09.part2(arena, lines),
-        10 => if (part == 1) days.day10.part1(arena, lines) else days.day10.part2(arena, lines),
-        11 => if (part == 1) days.day11.part1(arena, lines) else days.day11.part2(arena, lines),
-        12 => if (part == 1) days.day12.part1(arena, lines) else days.day12.part2(arena, lines),
-        else => unreachable,
+    const result = blk: {
+        inline for (1..13) |d| {
+            if (day == d) {
+                const mod = @field(days, std.fmt.comptimePrint("day{d:0>2}", .{d}));
+                break :blk try (if (part == 1) mod.part1(arena, lines) else mod.part2(arena, lines));
+            }
+        }
+        unreachable;
     };
     const elapsed = start.durationTo(std.Io.Timestamp.now(io, .awake));
-    return .{ .result = result, .ms = elapsed.toMilliseconds() };
+    return .{ .result = result, .elapsed = elapsed };
 }
 
 test "run all unit tests" {

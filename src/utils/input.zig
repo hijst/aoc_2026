@@ -34,7 +34,9 @@ pub fn readLines(io: Io, allocator: std.mem.Allocator, path: []const u8) !LinesD
     var lines = try std.ArrayList([]const u8).initCapacity(allocator, 1000);
     errdefer lines.deinit(allocator);
 
-    var it = std.mem.splitScalar(u8, file_content, '\n');
+    // Strip trailing newline(s) so we don't get a phantom empty last line.
+    const trimmed = std.mem.trimEnd(u8, file_content, "\r\n");
+    var it = std.mem.splitScalar(u8, trimmed, '\n');
     while (it.next()) |line| {
         try lines.append(allocator, line);
     }
