@@ -2,13 +2,11 @@ const std = @import("std");
 const utils = @import("../utils/utils.zig");
 
 pub fn part1(allocator: std.mem.Allocator, lines: [][]const u8) !i64 {
-    const ids = try allocator.alloc(i64, lines.len - 1);
+    const ids = try allocator.alloc(i64, lines.len);
     defer allocator.free(ids);
 
     for (lines, 0..) |line, i| {
-        const t = std.mem.trim(u8, line, " \r\n");
-        if (t.len == 0) continue;
-        ids[i] = try std.fmt.parseInt(i64, t, 10);
+        ids[i] = try std.fmt.parseInt(i64, std.mem.trim(u8, line, " \r\n"), 10);
     }
 
     var idCounts: std.array_hash_map.Auto(i64, i64) = .empty;
@@ -34,13 +32,11 @@ pub fn part1(allocator: std.mem.Allocator, lines: [][]const u8) !i64 {
 }
 
 pub fn part2(allocator: std.mem.Allocator, lines: [][]const u8) !i64 {
-    const ids = try allocator.alloc(i64, lines.len - 1);
+    const ids = try allocator.alloc(i64, lines.len);
     defer allocator.free(ids);
 
     for (lines, 0..) |line, i| {
-        const t = std.mem.trim(u8, line, " \r\n");
-        if (t.len == 0) continue;
-        ids[i] = try std.fmt.parseInt(i64, t, 10);
+        ids[i] = try std.fmt.parseInt(i64, std.mem.trim(u8, line, " \r\n"), 10);
     }
 
     var idCounts: std.array_hash_map.Auto(i64, i64) = .empty;
