@@ -69,15 +69,3 @@ fn getCombinations(allocator: std.mem.Allocator, row: []const u8) ![]Combination
     }
     return result.toOwnedSlice(allocator);
 }
-
-test "day01 part1 example" {
-    const allocator = std.testing.allocator;
-    // TODO: Add test with example input
-    _ = allocator;
-}
-
-test "day01 part2 example" {
-    const allocator = std.testing.allocator;
-    // TODO: Add test with example input
-    _ = allocator;
-}

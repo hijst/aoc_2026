@@ -35,13 +35,3 @@ pub fn part2(allocator: std.mem.Allocator, lines: [][]const u8) !i64 {
 
     return full_steps * 6 + 25;
 }
-
-test "day01 part1 example" {
-    const allocator = std.testing.allocator;
-    _ = allocator;
-}
-
-test "day01 part2 example" {
-    const allocator = std.testing.allocator;
-    _ = allocator;
-}

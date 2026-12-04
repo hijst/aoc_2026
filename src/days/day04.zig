@@ -8,6 +8,7 @@ pub fn part1(allocator: std.mem.Allocator, lines: [][]const u8) !i64 {
         const shortestPattern: usize = try findShortestPattern(allocator, barcode);
         answer += @intCast(shortestPattern);
     }
+
     return answer;
 }
 
@@ -30,24 +31,12 @@ fn findShortestPattern(allocator: std.mem.Allocator, barcode: []const u8) !usize
             if (char == '?') continue;
             if (pattern[pos] == '?' or pattern[pos] == char) {
                 pattern[pos] = char;
-            } else {
+            } else { // pattern impossible: try longer pattern
                 shortest += 1;
                 continue :outer;
             }
         }
-        break;
+        break; // last checked pattern was valid: exit
     }
     return shortest;
-}
-
-test "day01 part1 example" {
-    const allocator = std.testing.allocator;
-    // TODO: Add test with example input
-    _ = allocator;
-}
-
-test "day01 part2 example" {
-    const allocator = std.testing.allocator;
-    // TODO: Add test with example input
-    _ = allocator;
 }

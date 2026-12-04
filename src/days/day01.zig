@@ -60,15 +60,3 @@ pub fn part2(allocator: std.mem.Allocator, lines: [][]const u8) !i64 {
 
     return keysByFrequency[0] * keysByFrequency[1] * keysByFrequency[2];
 }
-
-test "day01 part1 example" {
-    const allocator = std.testing.allocator;
-    // TODO: Add test with example input
-    _ = allocator;
-}
-
-test "day01 part2 example" {
-    const allocator = std.testing.allocator;
-    // TODO: Add test with example input
-    _ = allocator;
-}
