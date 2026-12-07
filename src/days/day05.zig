@@ -41,8 +41,10 @@ pub fn part2(allocator: std.mem.Allocator, lines: [][]const u8) !i64 {
     var set = IntSet.init(allocator);
     var set2 = IntSet.init(allocator);
     try set2.put(0, {});
+    var depth: i64 = 0;
 
     while (set.count() != set2.count()) {
+        depth += 1;
         set = try set2.clone();
         var key_it = set.keyIterator();
         while (key_it.next()) |key_ptr| {
@@ -53,6 +55,7 @@ pub fn part2(allocator: std.mem.Allocator, lines: [][]const u8) !i64 {
             }
         }
     }
+    dbg("depth: {d}\n", .{depth});
 
     return sumSet(set2);
 }
