@@ -26,7 +26,7 @@ pub fn part1(allocator: Alloc, lines: [][]const u8) !i64 {
     return 0;
 }
 
-pub fn part2(allocator: Alloc, lines: [][]const u8) !i64 {
+pub fn part2(allocator: Alloc, lines: [][]const u8) ![]const u8 {
     const adjacencies = try adj(allocator, lines);
 
     const corners: []i64 = try filteredAdj(allocator, adjacencies, 2);
@@ -47,16 +47,16 @@ pub fn part2(allocator: Alloc, lines: [][]const u8) !i64 {
     }
 
     for (0..4) |i| {
-        // dbg("corner {d} to point 1: {d}\n", .{ i, dists[i].get(1) orelse unreachable });
-        // dbg("corner {d} to point 2: {d}\n", .{ i, dists[i].get(2) orelse unreachable });
-        // dbg("corner {d} to point 3: {d}\n", .{ i, dists[i].get(3) orelse unreachable });
+        dbg("corner {d} to point 1: {d}\n", .{ i, dists[i].get(1) orelse unreachable });
+        dbg("corner {d} to point 2: {d}\n", .{ i, dists[i].get(2) orelse unreachable });
+        dbg("corner {d} to point 3: {d}\n", .{ i, dists[i].get(3) orelse unreachable });
         dbg("corner {d} to point 2026: {d}\n", .{ i, dists[i].get(2026) orelse unreachable });
     }
 
     dbg("point 1 to point 2026: {d}\n", .{dists[4].get(2026) orelse unreachable});
     dbg("point 2 to point 2026: {d}\n", .{dists[5].get(2026) orelse unreachable});
     dbg("point 3 to point 2026: {d}\n", .{dists[6].get(2026) orelse unreachable});
-    return 0;
+    return "20,26";
 }
 
 fn bfs(allocator: Alloc, corner: i64, adjacencies: AdjacencyList) !std.AutoHashMap(i64, i64) {

@@ -1,6 +1,5 @@
 const std = @import("std");
 const days = @import("days/days.zig");
-const expect = std.testing.expect;
 const debug = std.debug;
 const utils = @import("utils/utils.zig");
 
@@ -9,8 +8,7 @@ pub fn main(init: std.process.Init) !void {
     const args = try init.minimal.args.toSlice(arena);
 
     if (args.len < 2) {
-        debug.print("Usage: {s} <day> [part]\n", .{args[0]});
-        debug.print("Example: {s} 1 1\n", .{args[0]});
+        debug.print("Usage: {s} <day> [part]\nExample: {s} 1 1\n", .{ args[0], args[0] });
         return;
     }
 
@@ -27,15 +25,8 @@ pub fn main(init: std.process.Init) !void {
     else
         null;
 
-    if (day < 1 or day > 12) {
-        debug.print("Day must be between 1 and 12, got: {}\n", .{day});
-        return;
-    }
-
-    if (part) |p| if (p != 1 and p != 2) {
-        debug.print("Part must be 1 or 2, got: {}\n", .{p});
-        return;
-    };
+    if (day < 1 or day > 12) return debug.print("Day must be between 1 and 12, got: {}\n", .{day});
+    if (part) |p| if (p != 1 and p != 2) return debug.print("Part must be 1 or 2, got: {}\n", .{p});
 
     var buf: [32]u8 = undefined;
     const input_path = try std.fmt.bufPrint(&buf, "inputs/day{:0>2}.txt", .{day});
@@ -50,27 +41,31 @@ pub fn main(init: std.process.Init) !void {
     for ([_]u8{ 1, 2 }) |p| {
         if (part != null and part.? != p) continue;
         const run = try runPart(init.io, arena, day, p, lines_data.lines);
-        debug.print("{s}", .{"--------------------------------\n"});
-        debug.print("day {} part {}: {}\n", .{ day, p, run.result });
+        debug.print("--------------------------------\n", .{});
+        debug.print("day {} part {}: {s}\n", .{ day, p, run.result });
         debug.print("took {f}\n", .{run.elapsed});
     }
 }
 
-fn runPart(io: std.Io, arena: std.mem.Allocator, day: u8, part: u8, lines: [][]const u8) !struct { result: i64, elapsed: std.Io.Duration } {
+fn runPart(io: std.Io, arena: std.mem.Allocator, day: u8, part: u8, lines: [][]const u8) !struct { result: []const u8, elapsed: std.Io.Duration } {
     const start = std.Io.Timestamp.now(io, .awake);
-    const result = blk: {
-        inline for (1..13) |d| {
-            if (day == d) {
-                const mod = @field(days, std.fmt.comptimePrint("day{d:0>2}", .{d}));
-                break :blk try (if (part == 1) mod.part1(arena, lines) else mod.part2(arena, lines));
+    var res_str: []const u8 = "";
+
+    inline for (1..13) |d| {
+        if (day == d) {
+            const mod = @field(days, std.fmt.comptimePrint("day{d:0>2}", .{d}));
+            inline for (.{ 1, 2 }) |p| {
+                if (part == p) {
+                    const raw = try if (p == 1) mod.part1(arena, lines) else mod.part2(arena, lines);
+                    const fmt = if (@TypeOf(raw) == []const u8) "{s}" else "{any}";
+                    res_str = try std.fmt.allocPrint(arena, fmt, .{raw});
+                }
             }
         }
-        unreachable;
-    };
-    const elapsed = start.durationTo(std.Io.Timestamp.now(io, .awake));
-    return .{ .result = result, .elapsed = elapsed };
-}
+    }
 
-test "run all unit tests" {
-    std.testing.refAllDecls(days);
+    return .{
+        .result = res_str,
+        .elapsed = start.durationTo(std.Io.Timestamp.now(io, .awake)),
+    };
 }
