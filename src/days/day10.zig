@@ -15,34 +15,37 @@ const Point = struct {
 const Move = struct { row: i64, col: i64 };
 
 const MultiPos = struct {
-    points: []Point,
-    goals: []Point,
+    robots: []Point,
+    shelters: []Point,
     fn hash(self: *const MultiPos, allocator: std.mem.Allocator) ![]const u8 {
         var res: std.ArrayList(u8) = .empty;
-        for (self.points) |point| {
-            try res.appendSlice(allocator, try point.hash(allocator));
+        for (self.robots) |robot| {
+            try res.appendSlice(allocator, try robot.hash(allocator));
         }
         return try res.toOwnedSlice(allocator);
     }
 
-    fn sum(self: *const MultiPos) i64 {
-        var dist: usize = 0;
-        for (self.points, 0..) |point, i| {
-            dist += self.goals[i].col -| point.col + self.goals[i].row -| point.row;
+    fn maxDist(self: *const MultiPos) i64 {
+        var max: usize = 0;
+        for (self.robots, 0..) |robot, i| {
+            const dist = self.shelters[i].col -| robot.col + self.shelters[i].row -| robot.row;
+            if (dist > max) {
+                max = dist;
+            }
         }
-        return @intCast(dist / self.points.len);
+        return @intCast(max);
     }
 
-    fn isFinish(self: *const MultiPos, grid: Grid) bool {
-        for (self.points) |point| {
-            if (grid.grid[point.row][point.col] != 'S') return false;
+    fn isFinish(self: *const MultiPos, grid: *const Grid) bool {
+        for (self.robots) |robot| {
+            if (grid.grid[robot.row][robot.col] != 'S') return false;
         }
         return true;
     }
 };
 
 const QueueEntry = struct { point: Point, depth: i64 };
-const QueueItem = struct { mp: MultiPos, depth: i64 };
+const QueueItem = struct { mp: MultiPos, depth: i64, hash: []const u8, prio: i64 };
 
 pub fn part1(allocator: std.mem.Allocator, lines: [][]const u8) !i64 {
     const grids: []Grid = try parseGrids(allocator, lines);
@@ -69,19 +72,19 @@ pub fn part2(allocator: std.mem.Allocator, lines: [][]const u8) !i64 {
 }
 
 fn solveGrid2(allocator: std.mem.Allocator, grid: Grid) !i64 {
-    var items: std.ArrayList(Point) = .empty;
-    var goals: std.ArrayList(Point) = .empty;
+    var robots: std.ArrayList(Point) = .empty;
+    var shelters: std.ArrayList(Point) = .empty;
     for (grid.grid, 0..) |row, r| {
         for (row, 0..) |col, c| {
             if (col == '@') {
-                try items.append(allocator, .{ .row = r, .col = c });
+                try robots.append(allocator, .{ .row = r, .col = c });
             }
             if (col == 'S') {
-                try goals.append(allocator, .{ .row = r, .col = c });
+                try shelters.append(allocator, .{ .row = r, .col = c });
             }
         }
     }
-    const mp: MultiPos = .{ .points = try items.toOwnedSlice(allocator), .goals = try goals.toOwnedSlice(allocator) };
+    const mp: MultiPos = .{ .robots = try robots.toOwnedSlice(allocator), .shelters = try shelters.toOwnedSlice(allocator) };
     return try multiAStar(allocator, grid, mp);
 }
 
@@ -90,36 +93,33 @@ fn multiAStar(allocator: std.mem.Allocator, grid: Grid, mp: MultiPos) !i64 {
 
     var seen = std.StringHashMap(i64).init(allocator);
     var pq: std.PriorityQueue(QueueItem, void, ascItems) = .empty;
-    const start = QueueItem{ .mp = mp, .depth = 0 };
+    const startHash = try mp.hash(allocator);
+    const start = QueueItem{ .mp = mp, .depth = 0, .hash = startHash, .prio = 0 };
     try pq.push(allocator, start);
-    try seen.put(try start.mp.hash(allocator), 0);
+    try seen.put(startHash, 0);
     while (pq.count() > 0) {
-        // std.debug.print("queue length: {d}\n", .{pq.count()});
         const curr = pq.pop() orelse unreachable;
-        const hash = try curr.mp.hash(allocator);
-        // std.debug.print("curr hash: {s}\n", .{hash});
-        if (curr.mp.isFinish(grid)) return curr.depth;
-        if (seen.get(hash)) |depth| {
+        if (curr.mp.isFinish(&grid)) return curr.depth;
+        if (seen.get(curr.hash)) |depth| {
             if (depth < curr.depth) continue;
         }
         for (moves) |move| {
-            const next = try makeMove(allocator, move, curr.mp, grid);
+            const next = try makeMove(allocator, move, curr.mp, &grid);
             const nextHash = try next.hash(allocator);
-            // std.debug.print("trying move {any}\n", .{move});
-            // std.debug.print("nextHash: {s}\n", .{nextHash});
             if (!seen.contains(nextHash) or curr.depth + 1 < seen.get(nextHash) orelse unreachable) {
-                // std.debug.print("MAKING move {any}\n", .{move});
-                try seen.put(nextHash, curr.depth + 1);
-                try pq.push(allocator, .{ .mp = next, .depth = curr.depth + 1 });
+                const nextDepth = curr.depth + 1;
+                const nextPrio = nextDepth + next.maxDist();
+                try seen.put(nextHash, nextDepth);
+                try pq.push(allocator, .{ .mp = next, .depth = nextDepth, .hash = nextHash, .prio = nextPrio });
             }
         }
     }
     return -1;
 }
 
-fn makeMove(allocator: std.mem.Allocator, move: Move, mp: MultiPos, grid: Grid) !MultiPos {
+fn makeMove(allocator: std.mem.Allocator, move: Move, mp: MultiPos, grid: *const Grid) !MultiPos {
     var np: std.ArrayList(Point) = .empty;
-    for (mp.points) |point| {
+    for (mp.robots) |point| {
         const nr: i64 = @as(i64, @intCast(point.row)) + move.row;
         const nc: i64 = @as(i64, @intCast(point.col)) + move.col;
         const r: usize = @intCast(nr);
@@ -131,7 +131,7 @@ fn makeMove(allocator: std.mem.Allocator, move: Move, mp: MultiPos, grid: Grid) 
         }
     }
 
-    return .{ .points = try np.toOwnedSlice(allocator), .goals = mp.goals };
+    return .{ .robots = try np.toOwnedSlice(allocator), .shelters = mp.shelters };
 }
 
 fn bfs(allocator: std.mem.Allocator, point: Point, grid: Grid) !i64 {
@@ -197,7 +197,5 @@ fn asc(_: void, a: QueueEntry, b: QueueEntry) Order {
 }
 
 fn ascItems(_: void, a: QueueItem, b: QueueItem) Order {
-    const wa = a.depth + a.mp.sum();
-    const wb = b.depth + b.mp.sum();
-    return std.math.order(wa, wb);
+    return std.math.order(a.prio, b.prio);
 }
